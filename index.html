@@ -1998,6 +1998,14 @@ function renderMatchAnalysis(data){
 
  const picks=recommendations.slice(0,3);
 
+ const vipMarketKeys=new Set(['eitherWin','draw','htft','correctScore']);
+ const vipPicks=recommendations.filter(pick=>vipMarketKeys.has(pick.key));
+ const vipMarketHTML=live&&!liveReady
+  ?''
+  :vipPicks.length
+   ?vipPicks.map(pick=>renderRecommendationCard(pick,recommendations.indexOf(pick))).join('')
+   :'<div class="empty">VIP market estimates are not available for this match.</div>';
+
  let recommendationHTML='';
 
  if(live&&!liveReady){
@@ -2276,6 +2284,13 @@ function renderMatchAnalysis(data){
      ${recommendationHTML}
     </div>
    </div>`+
+
+  (vipMarketHTML?`<div class="analysis-section">
+    <h3>VIP MARKET BREAKDOWN</h3>
+    <div class="recommendations-list">
+     ${vipMarketHTML}
+    </div>
+   </div>`:'')+
 
   `<div class="analysis-section">
     <h3>TEAM FORM</h3>
