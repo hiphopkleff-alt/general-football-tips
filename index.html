@@ -1221,7 +1221,6 @@ const MARKET_DEFINITIONS = [
 
   {name:'BTTS YES',key:'bttsYes'},
   {name:'BTTS NO',key:'bttsNo'},
-  {name:'EITHER TEAM TO WIN (12)',key:'eitherWin'},
   {name:'HALF-TIME / FULL-TIME',key:'htft'},
   {name:'CORRECT SCORE',key:'correctScore'}
 ];
@@ -1998,7 +1997,7 @@ function renderMatchAnalysis(data){
 
  const picks=recommendations.slice(0,3);
 
- const vipMarketKeys=new Set(['eitherWin','draw','htft','correctScore']);
+ const vipMarketKeys=new Set(['homeWin','awayWin','draw','correctScore','htft']);
  const vipPicks=recommendations.filter(pick=>vipMarketKeys.has(pick.key));
  const vipMarketHTML=live&&!liveReady
   ?''
