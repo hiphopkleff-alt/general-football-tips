@@ -909,15 +909,15 @@ function calculateExpectedGoals(homeStats, awayStats, headToHead) {
 
 function calculateVIPMarkets(homeXG, awayXG) {
   // First-half goal share is modelled at 45%; second half receives the balance.
-  const h1xg=homeXG*0.45, a1xg=awayXG*0.45;
-  const h2xg=homeXG-h1xg, a2xg=awayXG-a1xg;
-  const outcomes={"1/1":0,"1/X":0,"1/2":0,"X/1":0,"X/X":0,"X/2":0,"2/1":0,"2/X":0,"2/2":0};
-  const max=8;
-  const p=(x)=>Array.from({length:max+1},(_,g)=>poisson(x,g));
+  const h1xg = homeXG * 0.45, a1xg = awayXG * 0.45;
+  const h2xg = homeXG - h1xg, a2xg = awayXG - a1xg;
+  const outcomes = {"1/1":0,"1/X":0,"1/2":0,"X/1":0,"X/X":0,"X/2":0,"2/1":0,"2/X":0,"2/2":0};
+  const max = 8;
+  const p = x => Array.from({length:max+1}, (_,g) => poisson(x,g));
   const ph1=p(h1xg), pa1=p(a1xg), ph2=p(h2xg), pa2=p(a2xg);
-  for(let h=0;h<=max;h++) for(let a=0;a<=max;a++) {
+  for (let h=0; h<=max; h++) for (let a=0; a<=max; a++) {
     const half=ph1[h]*pa1[a];
-    for(let sh=0;sh<=max;sh++) for(let sa=0;sa<=max;sa++) {
+    for (let sh=0; sh<=max; sh++) for (let sa=0; sa<=max; sa++) {
       const fullHome=h+sh, fullAway=a+sa;
       const ht=h>a?"1":h===a?"X":"2";
       const ft=fullHome>fullAway?"1":fullHome===fullAway?"X":"2";
@@ -926,16 +926,17 @@ function calculateVIPMarkets(homeXG, awayXG) {
   }
   const htft=Object.entries(outcomes).sort((a,b)=>b[1]-a[1])[0];
   const scores=[];
-  for(let home=0;home<=8;home++) for(let away=0;away<=8;away++) {
+  for (let home=0; home<=8; home++) for (let away=0; away<=8; away++) {
     scores.push({score:home+"-"+away,probability:poisson(homeXG,home)*poisson(awayXG,away)*100});
   }
   scores.sort((a,b)=>b.probability-a.probability);
   const base=calculateProbabilities(homeXG,awayXG);
   return [
-    {market:"EITHER TEAM TO WIN (12)",key:"eitherWin",probability:Number(base.doubleChance12.toFixed(1)),selection:"Home win or away win; draw excluded",category:"EITHER WIN"},
+    {market:"HOME WIN (1)",key:"homeWin",probability:Number(base.homeWin.toFixed(1)),selection:"Home win",category:"HOME WIN"},
+    {market:"AWAY WIN (2)",key:"awayWin",probability:Number(base.awayWin.toFixed(1)),selection:"Away win",category:"AWAY WIN"},
     {market:"DRAW (X)",key:"draw",probability:Number(base.draw.toFixed(1)),selection:"Draw",category:"DRAW"},
-    {market:"HALF-TIME / FULL-TIME",key:"htft",probability:Number((htft[1]*100).toFixed(1)),selection:htft[0],category:"HT/FT"},
-    {market:"CORRECT SCORE",key:"correctScore",probability:Number(scores[0].probability.toFixed(1)),selection:scores[0].score,category:"CORRECT SCORE"}
+    {market:"CORRECT SCORE",key:"correctScore",probability:Number(scores[0].probability.toFixed(1)),selection:scores[0].score,category:"CORRECT SCORE"},
+    {market:"HALF-TIME / FULL-TIME",key:"htft",probability:Number((htft[1]*100).toFixed(1)),selection:htft[0],category:"HT/FT"}
   ].filter(item=>item.probability>0&&item.probability<=100);
 }
 
