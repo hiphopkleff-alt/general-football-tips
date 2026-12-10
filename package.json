@@ -4,10 +4,17 @@
   "description": "GENERAL FOOTBALL TIPS V1.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "firebase-admin": "^13.5.0"
+    "firebase-admin": "^13.5.0",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
   }
 }
