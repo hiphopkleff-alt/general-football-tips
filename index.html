@@ -1476,17 +1476,22 @@ function getRankedMarketRecommendations(data){
  const recommendations=Array.isArray(data?.recommendations)
   ?data.recommendations
   :[];
+ const vipRecommendations=Array.isArray(data?.vipRecommendations)
+  ?data.vipRecommendations
+  :[];
 
- const valid=[];
+ // Merge the standard markets with the additional VIP markets.
+ // A Map prevents duplicate entries such as DRAW from appearing twice.
+ const merged=new Map();
 
- recommendations.forEach(item=>{
+ [...recommendations,...vipRecommendations].forEach(item=>{
   const probability=Number(item?.probability??item?.confidence);
   if(!Number.isFinite(probability)||probability<=0||probability>100)return;
 
   const definition=getSupportedMarket(item);
   if(!definition)return;
 
-  valid.push({
+  merged.set(definition.key,{
    market:definition.name,
    key:definition.key,
    probability,
@@ -1496,8 +1501,8 @@ function getRankedMarketRecommendations(data){
   });
  });
 
- if(valid.length){
-  return valid.sort((a,b)=>b.probability-a.probability);
+ if(merged.size){
+  return [...merged.values()].sort((a,b)=>b.probability-a.probability);
  }
 
  const probabilities=data?.probabilities||{};
@@ -1953,6 +1958,8 @@ function renderRecommendationCard(pick,index){
      ${pick.probability.toFixed(1)}%
     </strong>
    </div>
+
+   ${pick.selection?'<div class="vip-selection">'+escapeHTML(pick.selection)+'</div>':''}
 
    <div class="confidence-line">
     ${confidenceBars(pick.probability)}
@@ -2548,6 +2555,9 @@ async function buildVIP(forceRefresh=false){
  );
 
  let processed=0;
+ // Keep the currently displayed VIP list stable while fixtures are analysed.
+ // Successful results are staged and published together after the full pass.
+ let rebuiltEntries=vipEntries.slice();
 
  renderVIP();
 
@@ -2601,27 +2611,19 @@ async function buildVIP(forceRefresh=false){
 
     vipCache.set(key,{data,recommendation:best,probability:best?.probability??null});
 
-    vipEntries=vipEntries.filter(entry=>String(entry.matchId)!==key);
+    rebuiltEntries=rebuiltEntries.filter(entry=>String(entry.matchId)!==key);
 
     usablePicks.forEach(pick=>{
      const probability=Number(pick.probability);
      if(!Number.isFinite(probability)||probability<=0||probability>100)return;
      const supported=getSupportedMarket({key:pick.key,market:pick.market});
      if(!supported)return;
-     vipEntries.push({
+     rebuiltEntries.push({
       match:analysisMatch,matchId:id,
       recommendation:{...pick,market:supported.name,key:supported.key},
       probability,category:pick.category||supported.name
      });
     });
-
-    vipEntries.sort((a,b)=>
-     Number(b.probability)-Number(a.probability)
-    );
-
-    saveVIPResults();
-    renderVIP();
-    renderFixtures(currentFixtures);
 
    }catch(error){
     console.warn('VIP analysis failed for match',key,error);
@@ -2634,6 +2636,10 @@ async function buildVIP(forceRefresh=false){
 
    renderVIP();
   }
+
+  vipEntries=rebuiltEntries;
+  vipEntries.sort((a,b)=>Number(b.probability)-Number(a.probability));
+  saveVIPResults();
 
   vipBuilt=true;
 
