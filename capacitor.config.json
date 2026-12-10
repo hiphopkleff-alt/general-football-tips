@@ -1,0 +1,13 @@
+{
+  "appId": "com.generaltips.football",
+  "appName": "GENERAL FOOTBALL TIPS",
+  "webDir": "www",
+  "server": {
+    "url": "https://general-tips-pro.onrender.com",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
