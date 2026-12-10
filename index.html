@@ -1486,6 +1486,8 @@ function getRankedMarketRecommendations(data){
    market:definition.name,
    key:definition.key,
    probability,
+   selection:item.selection??null,
+   category:item.category??null,
    odds:item.odds??null
   });
  });
@@ -2460,7 +2462,7 @@ function renderVIP(){
    <div class="vip-card">
 
     <div class="vip-rank">
-     VIP PICK #${index+1}
+     ${escapeHTML(entry.category||'VIP PICK')} · #${index+1}
     </div>
 
     <div class="match-top">
@@ -2486,6 +2488,8 @@ function renderVIP(){
     <div class="vip-market">
      ${escapeHTML(recommendation.market)}
     </div>
+
+    ${recommendation.selection?`<div class="vip-selection">${escapeHTML(recommendation.selection)}</div>`:'' }
 
     <div class="vip-confidence">
      ${probability.toFixed(1)}%
@@ -2581,28 +2585,31 @@ async function buildVIP(forceRefresh=false){
     const live=isLiveMatch(analysisMatch);
     const liveReady=getLiveMode(data);
 
-    const best=live
-     ?(liveReady?getBestRecommendation(data):null)
-     :getBestRecommendation(data);
+    const picks=live
+     ?(liveReady?(data.vipRecommendations||[]):[])
+     :(data.vipRecommendations||[]);
 
-    vipCache.set(key,{
-     data,
-     recommendation:best,
-     probability:best?.probability??null
-    });
+    const usablePicks=picks.length
+     ?picks
+     :(!live||liveReady?[getBestRecommendation(data)].filter(Boolean):[]);
 
-    vipEntries=vipEntries.filter(entry=>
-     String(entry.matchId)!==key
-    );
+    const best=usablePicks.slice().sort((a,b)=>Number(b.probability)-Number(a.probability))[0]||null;
 
-    if(best){
+    vipCache.set(key,{data,recommendation:best,probability:best?.probability??null});
+
+    vipEntries=vipEntries.filter(entry=>String(entry.matchId)!==key);
+
+    usablePicks.forEach(pick=>{
+     const probability=Number(pick.probability);
+     if(!Number.isFinite(probability)||probability<=0||probability>100)return;
+     const supported=getSupportedMarket({key:pick.key,market:pick.market});
+     if(!supported)return;
      vipEntries.push({
-      match:analysisMatch,
-      matchId:id,
-      recommendation:best,
-      probability:best.probability
+      match:analysisMatch,matchId:id,
+      recommendation:{...pick,market:supported.name,key:supported.key},
+      probability,category:pick.category||supported.name
      });
-    }
+    });
 
     vipEntries.sort((a,b)=>
      Number(b.probability)-Number(a.probability)
