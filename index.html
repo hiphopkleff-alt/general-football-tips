@@ -1464,11 +1464,12 @@ function getSupportedMarket(item){
 }
 
 function isSupportedVIPEntry(entry){
+ const allowedVIPKeys=new Set(['homeWin','awayWin','draw','correctScore','htft']);
  const market=getSupportedMarket({
   key:entry?.recommendation?.key,
   market:entry?.recommendation?.market
  });
- return Boolean(market);
+ return Boolean(market&&allowedVIPKeys.has(market.key));
 }
 
 function getRankedMarketRecommendations(data){
@@ -2571,7 +2572,8 @@ async function buildVIP(forceRefresh=false){
  let processed=0;
  // Keep the currently displayed VIP list stable while fixtures are analysed.
  // Successful results are staged and published together after the full pass.
- let rebuiltEntries=vipEntries.slice();
+ const allowedVIPKeys=new Set(['homeWin','awayWin','draw','correctScore','htft']);
+ let rebuiltEntries=vipEntries.filter(isSupportedVIPEntry);
 
  renderVIP();
 
@@ -2617,9 +2619,7 @@ async function buildVIP(forceRefresh=false){
      ?(liveReady?(data.vipRecommendations||[]):[])
      :(data.vipRecommendations||[]);
 
-    const usablePicks=picks.length
-     ?picks
-     :(!live||liveReady?[getBestRecommendation(data)].filter(Boolean):[]);
+    const usablePicks=picks.filter(pick=>allowedVIPKeys.has(getSupportedMarket(pick)?.key));
 
     const best=usablePicks.slice().sort((a,b)=>Number(b.probability)-Number(a.probability))[0]||null;
 
